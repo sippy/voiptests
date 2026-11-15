@@ -209,7 +209,7 @@ then
   esac
   ${MAKE_CMD} -C "${BUILDDIR}/dist/kamailio" ${_EXTRA_OPTS} CC_NAME=gcc CC="${CC}" LD="${CC}" \
    include_modules="sl tm rr maxfwd rtpproxy textops" \
-   skip_modules="erlang corex sipcapture sms app_sqlang" all modules
+   skip_modules="erlang corex sipcapture sms app_sqlang ims_rdn" all modules
 fi
 
 if [ "${MM_TYPE}" = "go-b2bua" ]
