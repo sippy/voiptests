@@ -70,6 +70,7 @@ jobs:
     with:
       mm-type: 'b2bua'
       mm-branch: ${{ matrix.mm-branch }}
+      mm-auths: ${{ matrix.mm-auths }}
       python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
       rtppc-types: '["unix", "cunix", "udp", "udp6", "tcp", "tcp6"]'
       use-local-image: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
@@ -81,7 +82,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # One row per branch (default mm-auths is the JSON list with the
+        # single default scenario).
         mm-branch: ['master', 'PRACK']
+        mm-auths: ['[""]']
+        include:
+          # Normal B2BUA branch coverage for the SIP25519
+          # branch, alongside master and PRACK.  The single row runs
+          # the default suite AND one RFC8760-style SIP25519
+          # challenge/retry scenario case per implemented B2BUA scheme
+          # (scenarios/b2bua/sip25519/<scheme>; each case configures
+          # exactly that one algorithm for the B2BUA local realm, so
+          # the challenge and the authenticated retry actually use it):
+          # X25519-HKDF-SHA256, X25519-HMAC-SHA256,
+          # R25519-SCHNORR-SHA256.  The reusable workflow expands
+          # mm-auth into one test job per value and all jobs reuse the
+          # single SSUT image built for the branch (no duplicate image
+          # build per scenario).  Each cell uploads a unique artifact
+          # (test-logs_b2bua_SIP25519_<rtppc>[_b2bua.sip25519.<scheme>]_<py>).
+          - mm-branch: 'SIP25519'
+            mm-auths: '["", "b2bua/sip25519/X25519-HKDF-SHA256", "b2bua/sip25519/X25519-HMAC-SHA256", "b2bua/sip25519/R25519-SCHNORR-SHA256"]'
 
   # Alice->Sippy GO B2B->Bob
   sippy_go_b2bua:

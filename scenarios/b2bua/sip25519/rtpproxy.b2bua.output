@@ -1,0 +1,5 @@
+nsess_created=4 nsess_destroyed=4 nsess_timeout=0 nsess_complete=4 nsess_nortp=2 nsess_owrtp=0 nsess_nortcp=4 nsess_owrtcp=0
+ncmds_rcvd=23 ncmds_succd=22 ncmds_errs=0 ncmds_repld=22
+nsess_created=4 nsess_destroyed=4 nsess_timeout=0 nsess_complete=4 nsess_nortp=2 nsess_owrtp=0 nsess_nortcp=4 nsess_owrtcp=0
+ncmds_rcvd=25 ncmds_succd=24 ncmds_errs=0 ncmds_repld=24
+MEMDEB(rtpproxy): all clear

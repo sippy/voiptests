@@ -84,13 +84,42 @@ start_mm() {
     then
       rm "${MM_SOCK_BARE}"
     fi
+    B2BUA_AUTH_OPT="--auth_enable=off"
+    B2BUA_SCENARIO_OPT=""
+    if [ -n "${MM_AUTH}" -a -f "scenarios/${MM_AUTH}/setup.sh" ]
+    then
+      # Scenario-provisioned MM (e.g. the SIP25519 local-realm B2BUA):
+      # setup.sh writes b2bua.cfg (and any key material) into the
+      # BUILDDIR.  The MM is started with its authentication enabled
+      # and the scenario config, and the voiptests UAC/UAS processes
+      # use the MM's sippy tree so the scenario's UA-side features come
+      # from the MM branch.
+      #
+      # Remove stale scenario-owned artifacts from any prior run (files
+      # only; no PIDs are signaled) and keep the cleanup scoped: the
+      # same files are removed again on exit of this harness run.
+      rm -f "b2bua.cfg" "b2bua.sock"
+      rm -rf "sip25519_keys"
+      trap 'rm -f "b2bua.cfg" "b2bua.sock"; rm -rf "sip25519_keys"' EXIT
+      # Pass MM_ROOT (and the interpreter) explicitly to the child
+      # setup script: CI invokes this harness without an inherited
+      # MM_ROOT (functions derives it from BUILDDIR).
+      MM_ROOT="${MM_ROOT}" PYTHON_CMD="${PYTHON_CMD}" \
+        sh -x "scenarios/${MM_AUTH}/setup.sh"
+      B2BUA_AUTH_OPT=""
+      B2BUA_SCENARIO_OPT="-Cb2bua.cfg"
+      # Alice/Bob (and the other scenario test processes) must resolve
+      # sippy from the MM tree: prepend MM_ROOT to PYTHONPATH for the
+      # children (b2bua itself pins its own sys.path in b2bua_test.py).
+      export PYTHONPATH="${MM_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+    fi
     SIPLOG_LOGFILE_FILE="${MM_LOG}" SIPLOG_BEND="file" \
      ${PYTHON_CMD} ${MM_ROOT}/sippy/b2bua_test.py --sip_address='*' \
-     --sip_port=5060 --foreground=on --acct_enable=off --auth_enable=off \
+     --sip_port=5060 --foreground=on --acct_enable=off ${B2BUA_AUTH_OPT} \
      --static_route="localhost:5062;ash=SIP-Hello1%3A%20World%21;ash=SIP-Hello2%3A%20World%21" \
      --b2bua_socket="${MM_SOCK}" ${RTPP_SOCK_PARAM}="${RTPP_SOCK_TEST}" \
      --allowed_pts="18,0,2,4,8,[G726-40/8000],[G726-24/8000],[G726-16/8000],[telephone-event/8000]" \
-     --logfile="${MM_LOG}" &
+     ${B2BUA_SCENARIO_OPT} --logfile="${MM_LOG}" &
     MM_PID=${!}
     i=0
     MM_WAITREADY=$((${MM_WAITREADY:-"4"}))
@@ -381,6 +410,22 @@ RRO_DIFF="rtpproxy.rout.diff.txt"
 if [ "${MM_TYPE}" != "opensips" -a "${MM_TYPE}" != "kamailio" -a "${MM_TYPE}" != "siphon" ]
 then
   RTPP_OUT="rtpproxy.${MM_TYPE}.output"
+  # A scenario may run a restricted test set (e.g. the SIP25519 scenario
+  # runs only the basic call) and provide its own expected RTP proxy
+  # stats.
+  SCENARIO_RTPP_OUT=""
+  if [ -f "scenarios/${MM_AUTH}/rtpproxy.${MM_TYPE}.output" ]
+  then
+    SCENARIO_RTPP_OUT="scenarios/${MM_AUTH}/rtpproxy.${MM_TYPE}.output"
+    RTPP_OUT="${SCENARIO_RTPP_OUT}"
+  elif [ -f "scenarios/$(dirname "${MM_AUTH}")/rtpproxy.${MM_TYPE}.output" ]
+  then
+    # A scheme-parameterized scenario family (e.g.
+    # b2bua/sip25519/<scheme>) shares one expected-stats file in the
+    # family directory: the restricted test set is scheme-independent.
+    SCENARIO_RTPP_OUT="scenarios/$(dirname "${MM_AUTH}")/rtpproxy.${MM_TYPE}.output"
+    RTPP_OUT="${SCENARIO_RTPP_OUT}"
+  fi
   if [ "${RTPP_VERSION}" != "debug" -o "${RTPPC_TYPE}" = "rtp.io" ]
   then
     grep -v "^MEMDEB" "${RTPP_OUT}" > "${RTPP_OUT}.pp"
@@ -405,6 +450,14 @@ else
     fi
   done
   mv ${RRO_DIFF}.0 ${RRO_DIFF}
+fi
+
+# A scenario-provided golden lives inside the repo tree: remove the
+# derived (production-filtered) .pp next to it so no build artifact
+# is left behind.
+if [ -n "${SCENARIO_RTPP_OUT:-}" ]
+then
+  rm -f "${SCENARIO_RTPP_OUT}.pp"
 fi
 test ${RTPP_CHECK_RC} -eq 0 || cat ${RRO_DIFF}
 

@@ -17,3 +17,7 @@ rtpproxy.kamailio.output
 /siphon.yaml
 /siphon.log
 __pycache__
+/b2bua.cfg
+/sip25519_keys/
+/rtpproxy.stats
+/*.pp

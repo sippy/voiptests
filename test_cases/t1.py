@@ -271,6 +271,18 @@ class test(object):
         self.tccfg.done_cb(self)
 
     def alldone(self, ua):
+        # Scenario hook: a scenario cfg module may provide VERIFY(test,
+        # ua) to assert scenario-specific facts (e.g. the SIP25519
+        # challenge algorithm, the authenticated retry and the
+        # successful response without a classic Digest fallback).  A
+        # failed verification counts as a test error.
+        acfg = self.tccfg.acfg if self.tccfg != None else None
+        if acfg != None and hasattr(acfg, 'VERIFY'):
+            try:
+                acfg.VERIFY(self, ua)
+            except Exception as ex:
+                self.nerrs += 1
+                print('%s: scenario verification failed: %r' % (self.my_name(), ex))
         if self.ring_done and self.connect_done and self.disconnect_done and self.nerrs == 0:
             self.rval = 0
         else:
@@ -368,6 +380,17 @@ class a_test1(test):
             uaO.username = tccfg.uac_creds.username
             uaO.password = tccfg.uac_creds.password
             uaO.auth_enalgs = tccfg.uac_creds.enalgs
+            # Scenario hook: attach a sip25519 UAC credential adapter
+            # (RFC8760-style challenge/retry; once attached the UA
+            # answers 401/407 exclusively with SIP25519 and never
+            # downgrades to classic Digest).
+            sip25519_factory = getattr(tccfg.uac_creds, 'sip25519_uac', None)
+            if sip25519_factory != None:
+                if not hasattr(uaO, 'setSip25519'):
+                    raise RuntimeError('SIP25519 scenario requires the MM '
+                      'sippy UA to support setSip25519() (MM branch lacks '
+                      'SIP25519 support)')
+                uaO.setSip25519(sip25519_factory(uaO))
 
         uaO.godead_timeout = self.godead_timeout
         uaO.compact_sip = self.compact_sip

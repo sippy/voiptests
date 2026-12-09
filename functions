@@ -122,6 +122,16 @@ then
   TEST_SET="${TEST_SET},inv_brkn1"
 fi
 
+case "${MM_AUTH}" in
+b2bua/sip25519/*)
+  # The SIP25519 scenario (one case per scheme: b2bua/sip25519/<scheme>)
+  # is self-contained: the basic call (1) carries the full RFC8760-style
+  # 401 challenge -> authenticated SIP25519 retry -> 200 OK flow for the
+  # case's scheme (asserted by the scenario's VERIFY hook).
+  TEST_SET="1"
+  ;;
+esac
+
 if [ "${MM_TYPE}" = "kamailio" ] || [ "${MM_TYPE}" = "opensips" -a "${MM_BRANCH}" = "master" ]
 then
   TEST_SET="${TEST_SET},nated_contact"

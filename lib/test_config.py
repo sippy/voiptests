@@ -62,6 +62,11 @@ class test_case_config(object):
     nh_address = None
     uas_creds = None
     uac_creds = None
+    # The scenario cfg modules (scenarios/<MM_AUTH>/alice_cfg.py,
+    # bob_cfg.py) behind the credentials; scenario hooks (e.g. VERIFY)
+    # live on these modules.
+    acfg = None
+    bcfg = None
     check_media_ips = None
     cli = None
     signalling_only = False
@@ -116,8 +121,10 @@ class test_config(object):
         tccfg = test_case_config(nh_address)
         if self.acfg != None:
             tccfg.uac_creds = self.acfg.AUTH_CREDS()
+            tccfg.acfg = self.acfg
         if self.bcfg != None:
             tccfg.uas_creds = self.bcfg.AUTH_CREDS()
+            tccfg.bcfg = self.bcfg
         tccfg.global_config = self.global_config
         if self.body != None:
             tccfg.body = self.body.getCopy()
