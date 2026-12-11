@@ -180,6 +180,9 @@ start_mm() {
       KROOT="${MM_ROOT}/src"
       KOPTS="-Y /tmp"
     fi
+    if [ -x "${MM_ROOT}/build/src/kamailio" ]; then
+      KROOT="${MM_ROOT}/build/src"
+    fi
     KBIN="${KROOT}/kamailio"
     KAM_MPATH="${KROOT}/modules/"
     pp_file "scenarios/${MM_AUTH}/${MM_CFG}.in" -DRTPP_SOCK_TEST=\"${RTPP_SOCK_TEST}\" -DKAMAILIO_VER=${MM_VER} \

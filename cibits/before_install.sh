@@ -28,7 +28,7 @@ then
 fi
 if [ "${MM_TYPE}" = "kamailio" ]
 then
-  ${APT_INSTALL} libcurl4-gnutls-dev
+  ${APT_INSTALL} libcurl4-gnutls-dev cmake g++ pkg-config
 fi
 if [ -e requirements.txt ]
 then

@@ -153,8 +153,18 @@ fi
 
 if [ "${MM_TYPE}" = "kamailio" ]
 then
-  perl -pi -e 's|-O[3-9]|-O0 -g3| ; s|^run_target = .[(]run_prefix[)]/.[(]run_dir[)]|run_target = /tmp/kamailio|' \
-   ${BUILDDIR}/dist/kamailio/Makefile.defs
+  MM_DIR="${BUILDDIR}/dist/kamailio"
+  # Select by checkout layout, not the branch name (MM_REV can be pinned).
+  if [ -f "${MM_DIR}/Makefile.defs" ]; then
+    defs="${MM_DIR}/Makefile.defs"
+  elif [ -f "${MM_DIR}/src/Makefile.defs" ]; then
+    defs="${MM_DIR}/src/Makefile.defs"
+  else
+    defs=""
+  fi
+  if [ -n "${defs}" ]; then
+    perl -pi -e 's|-O[3-9]|-O0 -g3| ; s|^run_target = .[(]run_prefix[)]/.[(]run_dir[)]|run_target = /tmp/kamailio|' "${defs}"
+  fi
   if [ "${MM_BRANCH}" = "4.4" ]
   then
     mm_patch_set_append contact_flds_separator.4.x.patch
@@ -202,14 +212,22 @@ fi
 
 if [ "${MM_TYPE}" = "kamailio" ]
 then
-  case ${MM_BRANCH} in
-  5[.][1234567])
-    _EXTRA_OPTS="CC_EXTRA_OPTS=-std=gnu17"
-    ;;
-  esac
-  ${MAKE_CMD} -C "${BUILDDIR}/dist/kamailio" ${_EXTRA_OPTS} CC_NAME=gcc CC="${CC}" LD="${CC}" \
-   include_modules="sl tm rr maxfwd rtpproxy textops" \
-   skip_modules="erlang corex sipcapture sms app_sqlang ims_rdn" all modules
+  if [ -z "${defs}" ] && [ -f "${MM_DIR}/CMakeLists.txt" ]; then
+    # Modules loaded by scenarios/simple/kamailio.cfg.in.
+    cmake -S "${MM_DIR}" -B "${MM_DIR}/build" -DCMAKE_BUILD_TYPE=Debug \
+      -DCMAKE_C_COMPILER="${CC}" -DMODULE_GROUP_NAME= \
+      -DINCLUDE_MODULES="maxfwd nathelper pv rr rtpproxy siputils sl textops tm xlog"
+    cmake --build "${MM_DIR}/build" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
+  else
+    case ${MM_BRANCH} in
+    5[.][1234567])
+      _EXTRA_OPTS="CC_EXTRA_OPTS=-std=gnu17"
+      ;;
+    esac
+    ${MAKE_CMD} -C "${BUILDDIR}/dist/kamailio" ${_EXTRA_OPTS} CC_NAME=gcc CC="${CC}" LD="${CC}" \
+     include_modules="sl tm rr maxfwd rtpproxy textops" \
+     skip_modules="erlang corex sipcapture sms app_sqlang ims_rdn" all modules
+  fi
 fi
 
 if [ "${MM_TYPE}" = "go-b2bua" ]

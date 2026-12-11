@@ -15,7 +15,7 @@ fi
 
 if [ "${MM_TYPE}" = "kamailio" ]
 then
-  apt-get install -y --no-install-recommends libcurl4-gnutls-dev
+  apt-get install -y --no-install-recommends libcurl4-gnutls-dev cmake g++ pkg-config
 fi
 
 if [ "${MM_TYPE}" = "siphon" ]
